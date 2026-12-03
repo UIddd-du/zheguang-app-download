@@ -1,0 +1,550 @@
+/* ============================================================
+   折光 · 光棱崽手账主题覆盖层 v2
+   在 base.css / app.css 之后加载，把原型里横平竖直的卡片
+   变成错落的手账拼贴；不改 DOM 交互，深色沉浸屏按 data-pid 排除。
+   ============================================================ */
+
+/* ---- 1. 色板：从光棱崽形象提取的暖米色世界 ---- */
+.app-screen{
+  --primary:#D9904E; --primary-deep:#B97638; --green:#7BAE93;
+  --bg:#FFF8EE; --card:#FFFDF8; --border:#EADCC8;
+  --txt:#5A4636; --txt2:#8B7355; --txt3:#BCAE9C;
+  --orange-bg:#FDF0DD; --green-bg:#EFF7F0;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+}
+
+/* ---- 2. 手账纸背景 ---- */
+.app-screen.paper-screen{
+  background-color:#FFF8EE !important;
+  background-image:url('../assets/design/journal-bg-01.png') !important;
+  background-size:cover !important;
+  background-position:center top !important;
+  background-repeat:no-repeat !important;
+}
+.app-screen.paper-screen::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:repeating-linear-gradient(transparent 0,transparent 32px,rgba(214,190,160,.10) 32px,rgba(214,190,160,.10) 33px);
+}
+.app-screen.paper-screen > .statusbar,
+.app-screen.paper-screen > .navbar,
+.app-screen.paper-screen > nav{position:relative;z-index:1}
+.paper-screen .statusbar{color:#8B7355 !important}
+
+/* ---- 3. 深棕标题栏 → 透明的纸面表头，像记录页那样直接浮在手账背景上 ---- */
+.paper-screen > div[style*="3D2B1F"]{
+  position:relative !important;
+  background:transparent !important;
+  border-bottom:0 !important;
+}
+.paper-screen > div[style*="3D2B1F"]::after{content:none !important}
+.paper-screen > div[style*="3D2B1F"] *{color:#6B5545 !important}
+.paper-screen > div[style*="3D2B1F"] .seg{
+  background:#F1DFC8 !important;border:1px solid #DCC3A2 !important;
+}
+.paper-screen > div[style*="3D2B1F"] .seg span{color:#9A7B5F !important}
+.paper-screen > div[style*="3D2B1F"] .seg span.on{
+  background:#D9904E !important;color:#fff !important;
+}
+.paper-screen > div[style*="3D2B1F"] span[style*="font-weight:700"]{
+  font-family:'STKaiti','KaiTi','Kaiti SC','楷体',cursive;
+  font-size:21px;font-weight:400;letter-spacing:1px;
+}
+
+/* 首页头图区：去掉米色块与问候白卡，问候语直接落在手账纸背景上 */
+.paper-screen .p04-head{
+  background:transparent !important;
+  border-bottom:0 !important;
+}
+.paper-screen .p04-head::before{content:none !important}
+.paper-screen .p04-head *{color:#6B5545 !important}
+.paper-screen .p04-head > div[style*="justify-content:space-between"]{
+  margin:6px 20px !important;padding:4px 0 !important;
+  background:transparent !important;
+  border:0 !important;border-radius:0 !important;box-shadow:none !important;
+  transform:none !important;
+}
+.paper-screen .p04-greet{
+  font-family:'STKaiti','KaiTi','Kaiti SC','楷体',cursive;
+  font-size:20px;font-weight:400;letter-spacing:.5px;
+}
+.paper-screen .p04-av{
+  background:#E8C9A0 !important;color:#7A5A3C !important;
+  border:2px dashed #C9A87E !important;
+}
+.paper-screen .p04-qr{
+  background:#FFFDF8 !important;border:1px solid #EADCC8 !important;
+  transform:rotate(-.7deg);
+}
+.paper-screen .p04-qr h3{
+  font-family:'STKaiti','KaiTi','楷体',cursive;font-size:15px;
+}
+.paper-screen .p04-qr button{background:#D9904E !important;color:#fff !important}
+
+/* ---- 4. 卡片 → 错落便签：交替旋转 + 纸影 + 和纸胶带 ---- */
+.paper-screen .pz-block{position:relative !important}
+.paper-screen .pz-card{
+  background:#FFFDF8 !important;
+  border:1px solid #EADCC8 !important;
+  border-radius:12px !important;
+  box-shadow:0 4px 11px rgba(107,85,69,.09),0 1px 2px rgba(107,85,69,.05) !important;
+}
+/* 夜空剪贴保留深色，不加米白底 */
+.paper-screen .pz-card[data-go="p27"],
+.paper-screen .pz-card .gmap{background:radial-gradient(ellipse at 72% 40%, #263B4E 0%, #16232F 78%) !important}
+.paper-screen .pz-block.pz-l{transform:rotate(-.8deg)}
+.paper-screen .pz-block.pz-r{transform:rotate(.7deg)}
+.paper-screen .pz-card.pz-l{margin:14px 23px 16px 15px !important}
+.paper-screen .pz-card.pz-r{margin:14px 15px 16px 23px !important}
+.paper-screen .pz-card:not([data-go="p27"]) [style*="color:#fff"],
+.paper-screen .pz-card:not([data-go="p27"]) [style*="color:rgba(255,255,255"]{color:#8B6B4E !important}
+.paper-screen .pz-card:not([data-go="p27"]) .gdot{box-shadow:0 0 8px 2px rgba(224,160,96,.4)}
+
+.pz-tape{
+  position:absolute;top:-8px;left:18px;width:62px;height:17px;
+  background:rgba(232,184,135,.55);clip-path:polygon(2% 8%,98% 0,100% 92%,3% 100%);
+  transform:rotate(-3deg);z-index:2;pointer-events:none;
+}
+.pz-tape-blue{background:rgba(169,196,212,.5)}
+.pz-r .pz-tape{left:auto;right:18px;transform:rotate(3deg)}
+
+/* 手写批注：独立成行，不压内容 */
+.pz-scribble{
+  position:relative;z-index:2;
+  margin:2px 26px 13px;
+  font-family:'STKaiti','KaiTi','Kaiti SC','楷体',cursive;
+  font-size:13px;line-height:1.6;color:#B98A56;
+  text-shadow:0 0 4px #FFF8EE,0 0 8px #FFF8EE;
+  transform:rotate(-1.8deg);
+}
+.pz-scribble.right{text-align:right;transform:rotate(1.4deg)}
+
+/* ---- 5. 洞察报告卡改为暖色便签 ---- */
+.paper-screen [data-go="p17"][style*="linear-gradient(135deg,#F4A261"]{
+  background:#FFF1DC !important;border:1px dashed #E0A060 !important;
+}
+.paper-screen [data-go="p17"][style*="linear-gradient(135deg,#F4A261"] span{
+  background:#F7DCB8 !important;color:#9A6633 !important;
+}
+
+/* ---- 6. 标题 / 组件手写化 ---- */
+.paper-screen .navbar .ntitle,
+.paper-screen h1,.paper-screen h2,.paper-screen h3,
+.paper-screen .gtitle,
+.paper-screen .card-t,
+.paper-screen .section-title{
+  font-family:'STKaiti','KaiTi','Kaiti SC','楷体',cursive;
+  letter-spacing:.5px;
+}
+.paper-screen .seg{background:#F2E4D2 !important}
+.paper-screen .seg span{color:#9A8268 !important}
+.paper-screen .seg span.on{background:#D9904E !important;color:#fff !important}
+.paper-screen .wday{border:1.5px dashed #E0CDB4;background:#FFFCF5}
+.paper-screen .wday.w-sun{background:#FFF6E8}
+.paper-screen .wday.w-rain{background:#EEF3FA}
+.paper-screen .wday.w-cloud{background:#F7F5F1}
+.paper-screen .wday.w-moon{background:#F1EFF8}
+.paper-screen .wday .wl{color:#9A8268;opacity:1}
+.paper-screen .emo{background:var(--emo-tint,#FFFDF8);border:1px dashed #D9C6AE}
+.paper-screen .emo.sel{background:#FDF0DD;border:1.5px solid #D9904E}
+.paper-screen .inp,.paper-screen textarea{
+  background:#FFFDF8 !important;border:1px dashed #D9C6AE !important;border-radius:10px !important;
+}
+.paper-screen .row{background:#FFFDF8 !important;border-bottom:1px dashed #EADCC8 !important}
+.paper-screen .gtitle{color:#9A7B5F}
+.paper-screen .ai-card .lb{color:var(--primary-deep)}
+.paper-screen .ai-card .tx{color:var(--txt)}
+.paper-screen .ai-card .lk{color:var(--primary-deep)}
+.paper-screen .btn-p{
+  background:linear-gradient(180deg,#E5A365,#D9904E);
+  box-shadow:0 4px 12px rgba(217,144,78,.32);
+}
+.paper-screen .ai-bub-a{border-radius:4px 14px 14px 14px !important}
+.paper-screen .ai-bub-u{border-radius:14px 4px 14px 14px !important}
+/* 对话页：去掉原型里两条白色硬边 */
+.paper-screen div[style*="height:40px;background:#fff"]{
+  background:#FDF1E0 !important;border-bottom:1px dashed #E3CFB5 !important;
+}
+/* 对话页像预览稿那样用整条输入区，不再叠一层底栏 */
+.paper-screen[data-pid="p10"] .bnav{display:none !important}
+.paper-screen .zg-chat-scroll{height:calc(586px - var(--zg-ta-extra,0px)) !important;transition:height .08s ease}
+.paper-screen .zg-chat-input{
+  bottom:0 !important;
+  background:rgba(255,253,248,.97) !important;
+  border-top:1px dashed #E3CFB5 !important;
+}
+.paper-screen textarea[placeholder="和棱说说..."]{
+  background:#FFFDF8 !important;border:1px dashed #D9C6AE !important;
+}
+
+/* ---- 7. 底栏：手账纸 + 圆形记录贴 ---- */
+.paper-screen .bnav{
+  height:70px !important;
+  background:rgba(255,253,248,.96) !important;
+  border-top:1px dashed #E3CFB5 !important;
+  padding-top:8px !important;
+  backdrop-filter:blur(6px);
+}
+.paper-screen .bnav .ti{color:#BCAE9C}
+.paper-screen .bnav .ti.on{color:#B97638}
+.paper-screen .bnav .ti .lb{
+  font-family:'STKaiti','KaiTi','楷体',cursive;font-size:11px;
+}
+.paper-screen .bnav .ti.ai{margin-top:-22px !important;color:#B97638}
+.paper-screen .bnav .ti.ai .ico{
+  width:44px !important;height:44px !important;padding:0 !important;
+  border-radius:50% !important;
+  background:#E0A060 !important;color:#fff !important;
+  box-shadow:0 4px 12px rgba(224,160,96,.4) !important;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* ---- 8. 光棱崽贴纸：透明底 + 呼吸浮动 ---- */
+.glz-sticker{position:absolute;pointer-events:none;z-index:6;filter:drop-shadow(0 6px 7px rgba(107,85,69,.18))}
+.glz-sticker img{
+  width:100%;height:100%;object-fit:contain;display:block;
+  animation:glzFloat 4.4s ease-in-out infinite;transform-origin:50% 82%;
+}
+.glz-sticker.sleep img{animation:glzFloatSleep 5.8s ease-in-out infinite}
+@keyframes glzFloat{
+  0%,100%{transform:translateY(0) rotate(-3deg)}
+  50%{transform:translateY(-8px) rotate(2deg)}
+}
+@keyframes glzFloatSleep{
+  0%,100%{transform:translateY(0) rotate(-4deg)}
+  50%{transform:translateY(-4px) rotate(-1deg)}
+}
+.glz-hero{position:relative;height:120px;margin:2px 20px -2px;z-index:2}
+.glz-hero::before{
+  content:"";position:absolute;right:12px;top:6px;width:126px;height:126px;
+  border-radius:50%;background:#F6E3C5;opacity:.5;
+}
+.glz-hero .glz-sticker{right:-6px;top:-14px;width:150px;height:150px}
+.glz-hero .glz-note{
+  position:absolute;left:2px;top:46px;width:150px;
+  font-family:'STKaiti','KaiTi','楷体',cursive;font-size:15px;color:#B98A56;
+  line-height:1.6;transform:rotate(-5deg);
+  text-shadow:0 0 4px #FFF8EE,0 0 8px #FFF8EE;
+}
+.app-screen[data-pid="p27"] .glz-sticker{right:14px;bottom:78px;width:110px;height:110px;opacity:.92}
+
+/* ---- 9. 隐私锁：进入 App 的可选 4 位 PIN ---- */
+.zg-lock{
+  position:absolute;inset:0;z-index:300;
+  background:rgba(255,248,238,.97);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+}
+.zg-lock-inner{width:280px;text-align:center}
+.zg-lock-face{
+  width:74px;height:74px;margin:0 auto 18px;border-radius:50%;
+  background:#FDF1E0;border:1px solid #EADCC8;
+  display:flex;align-items:center;justify-content:center;
+  font-size:30px;color:#D9904E;box-shadow:0 6px 16px rgba(107,85,69,.1);
+  animation:glzFloat 4.4s ease-in-out infinite;
+}
+.zg-lock-title{
+  font-family:'STKaiti','KaiTi','楷体',cursive;
+  font-size:22px;color:#6B5545;letter-spacing:2px;
+}
+.zg-lock-sub{font-size:12px;color:#9A8268;margin-top:8px;line-height:1.6}
+.zg-lock-dots{display:flex;gap:12px;justify-content:center;margin:26px 0 20px}
+.zg-lock-dots i{width:10px;height:10px;border-radius:50%;border:1px solid #D9C6AE}
+.zg-lock-dots i.on{background:#D9904E;border-color:#D9904E}
+.zg-lock-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.zg-lock-pad span{
+  height:48px;border-radius:12px;background:#FFFDF8;border:1px solid #EADCC8;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:#6B5545;cursor:pointer;box-shadow:0 2px 6px rgba(107,85,69,.05);
+}
+.zg-lock-pad span:active{background:#FDF0DD}
+.zg-lock.shake{animation:lockShake .42s ease}
+@keyframes lockShake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-7px)}
+  50%{transform:translateX(7px)}
+  75%{transform:translateX(-4px)}
+}
+
+/* ---- 10. 真实导航返回口 ---- */
+.chat-back{margin-left:-6px}
+.sheet-back{
+  position:absolute;top:14px;right:26px;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;background:#FDF3E3;border:1px solid #EADCC8;
+  color:#8B7355;font-size:20px;line-height:1;cursor:pointer;z-index:2;
+}
+.simple-back{
+  position:absolute;top:50px;left:12px;z-index:6;
+  display:flex;align-items:center;gap:2px;
+  padding:5px 9px;border-radius:999px;
+  background:rgba(253,243,227,.92);border:1px solid #EADCC8;
+  color:#8B7355;font-size:13px;cursor:pointer;
+}
+.simple-back .ico{width:17px;height:17px}
+.app-screen[data-pid="p22"] .navbar .nback{color:rgba(255,255,255,.8)}
+
+/* ---- 11. 陪伴层 companion：反打卡，无连续天数/评分/徽章 ----
+   字号层级沿用获奖作品规范：H1 16 / H2 14 / H3 12 / 说明 10 */
+.cp-quick-h,.cp-scenes-h,.cp-year-h,.cp-quad-fold,.cp-care-t{font-size:16px}
+.cp-qemo,.cp-qact,.cp-qword,.cp-care-b,.cp-year-tip,.cp-quad-tip{font-size:14px}
+.cp-quick-sub,.cp-quick-hint,.cp-scene,.cp-year-n,.cp-quad-t,.cp-quad-axis{font-size:12px}
+.cp-year-legend,.cp-qemo span:last-child{font-size:10px}
+
+.cp-quick{padding:14px 16px 12px;margin:0 0 12px}
+.cp-quick-h{font-weight:600;color:#6B5545;display:flex;align-items:baseline;gap:8px}
+.cp-quick-sub{color:#B29A82;font-weight:400}
+.cp-qemos{display:flex;gap:6px;margin-top:12px}
+.cp-qemo{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;height:68px;border-radius:12px;background:var(--emo-tint,#FFF9F0);border:1px solid #EADCC8;
+  color:#8B7355;cursor:pointer;transition:.15s;
+}
+.cp-qemo-ic{display:flex;align-items:center;justify-content:center;height:40px;line-height:1}
+.cp-qemo-ic img{width:40px;height:40px;display:block;object-fit:contain}
+.cp-qemo:hover,.cp-qemo.sel{background:#FDF0DC;border-color:#D9904E;transform:translateY(-2px)}
+.cp-qacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cp-qact{
+  padding:6px 11px;border-radius:999px;background:#FFF9F0;border:1px solid #EADCC8;
+  color:#8B7355;cursor:pointer;transition:.15s;
+}
+.cp-qact:hover,.cp-qact.sel{background:#E7F1E4;border-color:#9DB99A;color:#4F6B4B}
+.cp-quick-hint{margin-top:10px;color:#B29A82}
+
+.cp-scenes{margin:14px 0 12px}
+.cp-scenes-h{font-weight:600;color:#6B5545;margin:0 2px 8px}
+.cp-scene-row{display:flex;gap:8px}
+.cp-scene{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  height:64px;border-radius:12px;background:#FFFDF8;border:1px solid #EADCC8;
+  color:#7A6450;cursor:pointer;transition:.15s;
+}
+.cp-scene-ic{font-size:20px}
+.cp-scene:hover{background:#FDF0DC;border-color:#D9904E;transform:translateY(-2px)}
+
+.cp-quad{margin:14px 20px 0}
+.cp-quad-fold{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;border-radius:12px;background:#FFFDF8;
+  border:1px dashed #D9C7B1;color:#8B7355;cursor:pointer;
+}
+.cp-quad-ar{color:#B29A82}
+.cp-quad-body{padding-top:10px}
+.cp-quad-axis{display:flex;justify-content:space-between;color:#B29A82;padding:0 4px 8px}
+.cp-quad-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-quad-cell{border-radius:12px;padding:10px 12px;border:1px solid #EADCC8}
+.q-hi-pl{background:#FFF6E2}
+.q-lo-pl{background:#EDF5E9}
+.q-hi-un{background:#FCEDEA}
+.q-lo-un{background:#EFF1F7}
+.cp-quad-t{font-weight:600;color:#8B7355;margin-bottom:8px}
+.cp-quad-w{display:flex;flex-wrap:wrap;gap:6px}
+.cp-qword{
+  padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.75);
+  color:#7A6450;cursor:pointer;transition:.15s;
+}
+.cp-qword:hover,.cp-qword.sel{background:#D9904E;color:#fff}
+.cp-quad-tip{margin-top:10px;color:#B29A82;line-height:1.6}
+
+.cp-care{
+  position:relative;margin:14px 20px 0;padding:14px 16px;
+  border-radius:14px;background:#F3F7F1;border:1px solid #D8E4D2;
+}
+.cp-care-t{font-weight:600;color:#5E7355}
+.cp-care-b{margin-top:6px;color:#7A8A72;line-height:1.7}
+.cp-care-acts{display:flex;gap:20px;align-items:center;margin-top:12px}
+.cp-care-go{font-size:14px;color:#3F7A55;cursor:pointer;font-weight:600}
+.cp-care-no{font-size:14px;color:#9AA894;cursor:pointer;text-decoration:underline}
+
+.cp-year{padding:14px 16px 12px;margin:14px 0 6px}
+.cp-year-h{font-weight:600;color:#6B5545;display:flex;align-items:baseline;gap:8px}
+.cp-year-n{color:#B29A82;font-weight:400}
+.cp-year-grid{
+  display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:12px;
+}
+.cp-px{display:block;width:100%;aspect-ratio:1;border-radius:2px;background:#F1EAE0}
+.cp-px-sun{background:#FFD9A0}
+.cp-px-cloud{background:#E4DACE}
+.cp-px-rain{background:#BFD0EA}
+.cp-px-blank{background:#F3EDE5}
+.cp-year-legend{display:flex;gap:14px;margin-top:10px;color:#B29A82}
+.cp-year-legend span{display:flex;align-items:center;gap:4px}
+.cp-year-legend .cp-px{width:9px;height:9px}
+.cp-year-tip{margin-top:8px;color:#B29A82;line-height:1.6}
+
+/* ---- 12. 本地真实音频播放器 ---- */
+.audio-layer{position:absolute;inset:0;z-index:120}
+.audio-mask{position:absolute;inset:0;background:rgba(61,43,31,.5);backdrop-filter:blur(3px)}
+.audio-sheet{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:18px 20px 26px;background:#FFFDF8;
+  border:1px solid #EADCC8;border-radius:22px 22px 0 0;
+  box-shadow:0 -18px 46px rgba(61,43,31,.22);
+  color:#5A4636;animation:audioUp .24s ease both;
+}
+@keyframes audioUp{from{transform:translateY(30px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.audio-sheet .audio-tape{
+  position:absolute;top:-8px;left:30px;width:72px;height:18px;
+  background:rgba(169,196,212,.55);clip-path:polygon(2% 8%,98% 0,100% 92%,3% 100%);
+  transform:rotate(-4deg);pointer-events:none;
+}
+.audio-glz{position:absolute;top:12px;right:14px;width:58px;height:58px;object-fit:contain;pointer-events:none;opacity:.95}
+.audio-head{display:flex;align-items:flex-start;justify-content:space-between;padding-right:66px}
+.audio-head h2{margin:0;font-family:'STKaiti','KaiTi','Kaiti SC','楷体',cursive;font-size:22px;font-weight:400;letter-spacing:1px;color:#6B5545}
+.audio-head p{margin:4px 0 0;font-size:12px;color:#B29A82}
+.audio-x{width:30px;height:30px;border:0;border-radius:50%;background:#F7EEE0;color:#9A7B5F;font-size:20px;line-height:1;cursor:pointer}
+.audio-nowwrap{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:#F3F7F1;border:1px solid #D8E4D2}
+.audio-now{font-size:17px;font-weight:600;color:#5E7355}
+.audio-status{margin-top:3px;font-size:11.5px;color:#8FA088}
+.audio-eq{width:32px;height:32px;display:flex;align-items:center;justify-content:center;gap:3px}
+.audio-eq i{display:block;width:3px;height:8px;border-radius:3px;background:#7BAE93;opacity:.45}
+.audio-eq.on i{animation:audioBar .9s ease-in-out infinite alternate}
+.audio-eq.on i:nth-child(2){animation-delay:.18s}
+.audio-eq.on i:nth-child(3){animation-delay:.36s}
+.audio-eq.on i:nth-child(4){animation-delay:.12s}
+@keyframes audioBar{from{height:7px;opacity:.5}to{height:25px;opacity:1}}
+.audio-play{
+  display:flex;align-items:center;justify-content:center;
+  width:76px;height:76px;margin:18px auto 16px;border:0;border-radius:50%;
+  background:linear-gradient(135deg,#7BAE93,#D9904E);color:#fff;cursor:pointer;
+  box-shadow:0 10px 22px rgba(123,174,147,.35);transition:transform .15s;
+}
+.audio-play:hover{transform:translateY(-2px)}
+.audio-tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.audio-chip,.audio-min{
+  border:1px solid #EADCC8;background:#FFFDF8;color:#8B7355;cursor:pointer;
+  border-radius:999px;font-size:12px;transition:.15s;
+}
+.audio-chip{padding:9px 4px;display:flex;align-items:center;justify-content:center;gap:5px}
+.audio-chip span{font-size:14px}
+.audio-chip:hover,.audio-min:hover{border-color:#7BAE93;color:#5E7355}
+.audio-chip.on{background:#EFF7F0;border-color:#7BAE93;color:#3F7A55;font-weight:600}
+.audio-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:12px;color:#9A7B5F}
+.audio-timers{display:flex;gap:5px}
+.audio-min{padding:5px 8px;font-size:11px}
+.audio-min.on{background:#D9904E;border-color:#D9904E;color:#fff}
+.audio-volume{gap:14px}
+.audio-vol{
+  -webkit-appearance:none;appearance:none;width:178px;height:5px;border-radius:999px;
+  background:linear-gradient(to right,#7BAE93,#EADCC8);outline:none;
+}
+.audio-vol::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:15px;height:15px;border-radius:50%;
+  background:#FFFDF8;border:2px solid #7BAE93;box-shadow:0 1px 4px rgba(107,85,69,.2);cursor:pointer;
+}
+.audio-vol::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;background:#FFFDF8;border:2px solid #7BAE93;cursor:pointer;
+}
+.audio-foot{margin-top:14px;text-align:center;font-size:11px;color:#BCAE9C}
+.audio-tip{
+  position:absolute;left:20px;right:20px;bottom:96px;text-align:center;
+  font-size:12px;color:#7A6450;opacity:0;transform:translateY(6px);
+  transition:.2s;pointer-events:none;
+}
+.audio-tip.show{opacity:1;transform:translateY(0)}
+.audio-host{display:none}
+.audio-nav-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+
+/* 棱的回复下方操作条：朗读 + 收进急救箱 */
+.ai-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:4px}
+.app-screen .ai-say.ai-kit{color:var(--green,#3a8a60)}
+.app-screen .ai-say.ai-kit.on{color:var(--primary)}
+
+/* p10 顶部状态行：替代原模式切换条，安静一句话 */
+.zg-chat-status{
+  font-size:11.5px;color:var(--txt2,#9A8574);letter-spacing:.3px;
+  padding:9px 14px;text-align:center;line-height:1.4;
+}
+/* 棱记住的事：设置里的查看/清除弹层 */
+.mem-list{max-height:46vh;overflow-y:auto;padding:6px 20px 4px}
+.mem-item{
+  display:flex;align-items:center;gap:8px;padding:10px 0;
+  border-bottom:1px solid var(--border,#EADCC8);font-size:12.5px;
+}
+.mem-tag{
+  flex:none;font-size:10px;color:var(--green,#3a8a60);
+  background:rgba(58,138,96,.1);border-radius:6px;padding:2px 6px;
+}
+.mem-text{flex:1;color:var(--txt,#3D2B1F);line-height:1.5;word-break:break-all}
+.mem-del{flex:none;color:var(--txt3,#B09E8C);font-size:11.5px;cursor:pointer;padding:4px}
+.mem-empty{font-size:12.5px;color:var(--txt2,#9A8574);line-height:1.8;padding:14px 0 20px}
+
+/* 棱的对话头像：光棱崽四态（覆盖原型橙色三角底） */
+.app-screen .ai-dot.glz-ava{
+  width:40px;height:40px;border-radius:13px;overflow:hidden;
+  background:#FDF3E3;border:1px solid #EADCC8;
+  box-shadow:0 2px 5px rgba(107,85,69,.12);
+}
+.app-screen .ai-dot.glz-ava img{width:100%;height:100%;object-fit:contain;display:block}
+
+/* 急救箱编辑弹层里的分类选中态 */
+.kit-tags span.sel{background:var(--primary);color:#fff}
+
+/* 急救箱筛选栏：标签多了别把字挤成竖排，保持单行、超出可横向滑 */
+.paper-screen[data-pid="p23"] .scroll-x span{
+  white-space:nowrap;flex:0 0 auto;
+}
+
+/* 记录页：强度滑块的端点标签别贴着轨道，和手绘装饰挤在一起看不清 */
+.paper-screen .rng-wrap{padding-bottom:6px}
+.paper-screen .rng-lbs{margin-top:14px;color:#7A644F;font-size:12px;line-height:1.4}
+
+/* 记录页「想多说点吗」：从一行虚线小字改成一眼能看见的补充入口 */
+.zg-more-entry{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;
+  padding:8px 14px;
+  background:#FFFDF8;border:1px solid #EADCC8;border-radius:12px;
+  box-shadow:0 2px 7px rgba(107,85,69,.06);cursor:pointer;
+  transition:border-color .2s,background .2s;
+}
+.zg-more-entry .zg-more-label{grid-column:1;grid-row:1;font-size:14px;font-weight:600;color:#5A4636;white-space:nowrap}
+.zg-more-entry .zg-more-sub{grid-column:1;grid-row:2;font-size:11px;color:#9A8268;line-height:1.4}
+.zg-more-entry .zg-more-arrow{grid-column:2;grid-row:1/3;font-size:19px;line-height:1;color:#D9904E;transition:transform .2s}
+.zg-more-entry.open{border-color:#D9904E;background:#FFF9F0}
+.zg-more-entry.open .zg-more-arrow{transform:rotate(45deg)}
+
+/* 记录页「记下了」：删掉压住「棱」图标的全宽白底悬浮栏，
+   提交动作收敛到顶部导航（本来就有同功能的「完成」），棱图标不再被挤。 */
+.paper-screen[data-pid="p09"] .navbar .nact.zg-save-nav{
+  padding:5px 13px;border-radius:999px;
+  background:linear-gradient(180deg,#EDB279,#D9904E);
+  color:#fff;font-weight:600;
+  box-shadow:0 2px 7px rgba(217,144,78,.22);
+}
+
+/* 认知小练习：三步 CBT 弹层 */
+.cbt-sheet{max-height:82vh;overflow-y:auto}
+.cbt-step-t{font-size:14px;font-weight:600;color:#5A4636;line-height:1.5}
+.cbt-step-h{font-size:11.5px;color:#9A8268;line-height:1.6;margin:4px 0 10px}
+.cbt-step .inp{width:100%;min-height:78px;font-size:13px;line-height:1.7;resize:vertical}
+.cbt-card{
+  background:#FFFDF8;border:1px dashed #D9C6AE;border-radius:12px;
+  padding:14px 16px;margin-top:14px;
+}
+.cbt-card-h{font-size:11px;color:#9A8268;letter-spacing:.5px}
+.cbt-card-q{font-family:'STKaiti','KaiTi','楷体',cursive;font-size:18px;color:#6B4F37;line-height:1.6;margin:6px 0}
+.cbt-card-note{font-size:11px;color:#A8947E;line-height:1.6;word-break:break-all}
+
+/* 你的光：底部读图小注，解释三种点，不设进度不催促 */
+.app-screen[data-pid="p27"] .map-guide{margin:16px 22px 0;padding:0 2px}
+.app-screen[data-pid="p27"] .map-guide .mg-row{
+  display:flex;justify-content:space-around;gap:6px;
+}
+.app-screen[data-pid="p27"] .map-guide .mg-row span{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;color:rgba(255,255,255,.45);white-space:nowrap;
+}
+.app-screen[data-pid="p27"] .map-guide .mg-d{
+  width:7px;height:7px;border-radius:50%;flex:0 0 auto;font-style:normal;
+}
+.app-screen[data-pid="p27"] .map-guide .mg-d.dim{background:rgba(255,213,128,.16)}
+.app-screen[data-pid="p27"] .map-guide .mg-d.lit{background:#FFD580}
+.app-screen[data-pid="p27"] .map-guide .mg-d.now{background:#FFD580;box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.app-screen[data-pid="p27"] .map-guide .mg-note{
+  margin-top:12px;text-align:center;
+  font-family:'STKaiti','KaiTi','楷体',cursive;font-size:12px;
+  color:rgba(255,213,128,.5);letter-spacing:.3px;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .glz-sticker img,.zg-lock-face,.cp-qemo,.cp-qact,.cp-scene,.cp-qword,.audio-eq.on i{animation:none;transition:none}
+  .audio-sheet{animation:none}
+}

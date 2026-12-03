@@ -1,0 +1,254 @@
+/* ============================================================
+   折光 App · 外壳样式
+   原型是固定 375×812 画板，这里保留该"设计像素"，
+   再用 transform 等比缩放到真实手机屏幕，保证 28 屏零改动还原。
+   ============================================================ */
+
+html,body{
+  height:100%;margin:0;padding:0;overflow:hidden;
+  background:#1A1310;
+  overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-text-size-adjust:100%;
+}
+body{
+  /* 覆盖原型板的画板内边距 */
+  padding:0!important;
+  font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  color:var(--txt);
+  user-select:none;
+  -webkit-user-select:none;
+}
+input,textarea{user-select:text;-webkit-user-select:text;font-size:16px!important}
+
+#app{
+  position:fixed;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0)
+          env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);
+  background:radial-gradient(circle at 50% 18%,#3A2A22 0%,#1A1310 68%);
+  overflow:hidden;
+}
+#stageWrap{
+  position:relative;flex:none;overflow:hidden;
+  background:var(--bg);
+  box-shadow:0 26px 80px rgba(0,0,0,.55);
+  /* 键盘弹出时整体上移，缩放尺寸保持不变；--zg-keyboard-shift 由 js/app.js 按键盘高度设置 */
+  transform:translateY(var(--zg-keyboard-shift,0px));
+}
+
+/* Capacitor 真机：系统状态栏已存在，画板从屏幕顶端铺满，不留重复 safe-area 空白。
+   模拟状态栏保留原来的高度占位，只隐藏视觉元素，内容不会被系统状态栏压住。 */
+html.zg-native #app{padding:0}
+html.zg-native .app-screen .statusbar{visibility:hidden}
+#stage{
+  position:absolute;top:0;left:0;
+  width:375px;height:812px;
+  transform-origin:0 0;
+  background:var(--bg);
+}
+@media (min-width:520px) and (min-height:900px){
+  #stageWrap{border-radius:26px}
+}
+
+/* ---------- 单屏容器 ---------- */
+.app-screen{
+  position:absolute!important;inset:0;
+  width:375px;height:812px;
+  overflow:hidden;
+  border-radius:0!important;
+  box-shadow:none!important;
+  outline:none!important;
+  margin:0!important;
+  background:var(--bg);
+  will-change:opacity,transform;
+}
+.app-screen.in{animation:screenIn .24s cubic-bezier(.22,.9,.28,1) both}
+@keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.app-screen.out{animation:screenOut .2s ease both;pointer-events:none}
+@keyframes screenOut{from{opacity:1}to{opacity:0}}
+
+/* 状态栏：真机时间 */
+.statusbar{font-variant-numeric:tabular-nums}
+.app-screen.dark-top .statusbar{color:#fff}
+.app-screen.dark-page{color:#fff}
+
+/* p28 权限提示：App 内弹层，不用系统 alert/confirm */
+.zg-mic-mask{
+  position:absolute;inset:0;z-index:80;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 28px;background:rgba(8,14,22,.72);backdrop-filter:blur(2px);
+}
+.zg-mic-dialog{
+  width:100%;max-width:300px;box-sizing:border-box;
+  background:#FFF8F0;color:#3D2B1F;border-radius:18px;
+  padding:22px 20px 18px;text-align:center;
+  box-shadow:0 18px 48px rgba(0,0,0,.28);
+}
+.zg-mic-dialog h3{margin:0 0 10px;font-size:17px;font-weight:700}
+.zg-mic-dialog p{margin:0 0 20px;font-size:13px;line-height:1.7;color:#7A6A5D}
+.zg-mic-actions{display:flex;gap:10px}
+.zg-mic-actions button{
+  flex:1;height:42px;border:0;border-radius:999px;
+  background:#E07A3A;color:#fff;font-size:14px;font-weight:600;cursor:pointer;
+}
+.zg-mic-actions button.plain{background:#F1E7DC;color:#6B5848}
+
+/* 内层滚动区（由构建脚本把固定高度改成 flex 滚动） */
+.app-screen ::-webkit-scrollbar{width:0;height:0}
+
+/* 键盘弹起、画板整体上移时，底部会露出画板外的一道空隙；
+   换成纸色，看起来像纸继续延伸，不会出现一条深色断层。 */
+html.zg-keyboard #app{background:var(--bg)}
+
+/* 「我做到的事」：不再砍到三条。露出约三行，第 4 行露一点边提示可滑，
+   在卡片内部上下滑看全部，页面本身不会被撑长。 */
+.app-screen .zg-act-list{
+  max-height:176px;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding-bottom:2px;
+}
+/* 滑到底：淡出收起，提示条也一起消失，让「还有多少」始终看得见 */
+.app-screen .zg-act-more{
+  font-size:11px;color:var(--txt3);text-align:right;
+  padding:2px 2px 0;letter-spacing:.2px;
+}
+.app-screen .zg-act-list.scroll{
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 84%,rgba(0,0,0,.15) 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 84%,rgba(0,0,0,.15) 100%);
+}
+.app-screen .zg-act-list .chk{cursor:pointer}
+.app-screen .zg-act-list .chk:last-child{margin-bottom:2px}
+
+/* 底部弹层：按内容自适应高度。原来统一留 132px 底边距，导致短弹层下面
+   一大片空白（像「用哪个地图找」只有三行却撑得很高），改成贴底安全边距。 */
+.app-screen .sheet{
+  height:auto!important;
+  max-height:88%!important;
+  padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px))!important;
+  overflow-y:auto!important;
+}
+
+/* 选择类弹层（地图/清单）：行更紧凑，不要文档式留白 */
+.app-screen .sheet.zg-pick{padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px))!important}
+.app-screen .sheet.zg-pick .sheet-h{margin:0 auto 12px}
+.app-screen .sheet.zg-pick .zg-pick-row{padding:14px 16px;border-bottom:1px dashed var(--border)}
+.app-screen .sheet.zg-pick .zg-pick-row:last-child{border-bottom:none}
+.app-screen .sheet.zg-pick .zg-pick-row .rt{font-size:14px}
+.app-screen .sheet.zg-pick .zg-pick-row .rv{font-size:12px;color:var(--txt3)}
+/* 没装的那家：整行压淡，但仍然可点（点了走网页版），不是禁用按钮 */
+.app-screen .sheet.zg-pick .zg-pick-row.dim{opacity:.62}
+.app-screen .sheet.zg-pick .zg-pick-row.dim .rt{color:var(--txt2)}
+.app-screen .sheet.zg-pick .zg-pick-row.dim .rv{color:var(--txt3)}
+
+/* 滚动区内吸底操作条 */
+.app-screen .dock{
+  position:sticky!important;
+  bottom:0;
+  z-index:6;
+  background:linear-gradient(180deg,rgba(255,248,242,0),var(--bg) 28%);
+  backdrop-filter:blur(2px);
+}
+.app-screen.dark-page .dock{background:linear-gradient(180deg,rgba(16,27,38,0),#101B26 32%)}
+
+/* 走势页日期列：原文 62px 会把「15日 周日」挤成两行 */
+.app-screen span[style*="width:62px"]{width:auto!important;min-width:62px;white-space:nowrap}
+
+/* 按压反馈统一化 */
+[data-go],.btn-p,.btn-o,.btn-dash,.cs-opt,.cs-chip,.chk,.emo,.row,.sw,.rec{-webkit-tap-highlight-color:transparent}
+
+/* 启动页视频 */
+.splash-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:60;
+  background:transparent;pointer-events:none;opacity:0;transition:opacity .35s}
+.splash-video.ready{opacity:1}
+
+/* 空状态：首屏挂载完成前不闪白 */
+#stage:empty{background:var(--bg)}
+
+/* AI 三种模式的主题色：陪伴橙 / 分析雾蓝 / 引导苔绿 */
+.app-screen[data-mode] .seg{background:var(--mode-bg);transition:background .25s}
+.app-screen[data-mode] .seg span.on{background:var(--mode-c);transition:background .25s}
+.app-screen[data-mode] .seg span.on{color:#fff}
+.ai-dot{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(255,255,255,.34),var(--mode-c,#E07A3A));
+  background-color:var(--mode-c,#E07A3A);transition:background .25s}
+
+/* 聊天气泡跟随模式换色 */
+.app-screen .ai-bub{
+  max-width:270px;padding:12px 16px;font-size:14px;line-height:1.7;white-space:pre-wrap;
+  transition:background .25s,border-color .25s;
+}
+.app-screen .ai-bub-u{
+  background:var(--mode-c,#E07A3A);color:#fff;
+  border-radius:14px 14px 0 14px;
+}
+.app-screen .ai-bub-a{
+  background:var(--mode-bg,#fff);color:var(--txt);
+  border:1px solid var(--mode-line,var(--border));
+  border-radius:0 14px 14px 14px;
+}
+
+/* 顶部「棱」棱镜图标跟随模式换色 */
+.app-screen[data-mode] .lens{
+  background:radial-gradient(circle at 34% 30%,var(--mode-c2,#FFD580) 0%,var(--mode-c,#F4A261) 62%,var(--mode-dark,#8A6A48) 100%);
+  box-shadow:0 0 0 6px var(--mode-glow,#F4A26124),0 6px 18px var(--mode-shadow,#F4A2614D);
+  transition:background .25s,box-shadow .25s;
+}
+
+/* 底栏「棱」入口：圆形高亮，和普通 tab 区分开 */
+.bnav .ti.ai{margin-top:-5px;color:var(--primary)}
+.bnav .ti.ai .ico{width:34px;height:34px;padding:6px;box-sizing:border-box;border-radius:50%;
+  background:linear-gradient(135deg,#F4A261,#E07A3A);color:#fff;
+  box-shadow:0 3px 10px rgba(224,122,58,.34)}
+.bnav .ti.ai .lb{font-weight:600}
+.bnav .ti.ai:active .ico{transform:scale(.94)}
+
+/* 28 屏功能总览 */
+.directory-mask{position:absolute;inset:0;z-index:90;background:rgba(61,43,31,.48);backdrop-filter:blur(2px)}
+.directory-panel{position:absolute;left:12px;right:12px;top:58px;bottom:76px;z-index:91;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);border:1px solid var(--border);border-radius:20px;box-shadow:0 18px 50px rgba(61,43,31,.22);animation:screenIn .2s ease both}
+.directory-head{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 18px 12px}
+.directory-head h2{font-size:20px;line-height:1.3}
+.directory-head p{margin-top:6px;font-size:12px;color:var(--txt2);line-height:1.6}
+.directory-close{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:var(--orange-bg);color:var(--txt2);font-size:22px;line-height:1;cursor:pointer}
+.directory-scroll{padding:0 16px 20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.directory-scroll h3{margin:14px 2px 8px;font-size:13px;color:var(--txt2);font-weight:500}
+.directory-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.directory-item{min-width:0;min-height:62px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--txt);text-align:left;cursor:pointer}
+.directory-item span{display:block;margin-bottom:5px;font-size:10px;color:var(--txt3);letter-spacing:.6px}
+.directory-item strong{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.directory-item.featured{border-color:var(--primary);background:var(--orange-bg)}
+.directory-item.featured span,.directory-item.featured strong{color:var(--primary-deep)}
+.directory-item:active{transform:scale(.98)}
+
+/* 棱的回复下方「朗读」 */
+.app-screen .ai-say{
+  display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:2px 0;
+  border:none;background:none;color:var(--txt3);font:inherit;font-size:11px;
+  line-height:1;cursor:pointer;
+}
+.app-screen .ai-say.on{color:var(--primary)}
+
+/* 长按说话：按住时的高亮呼吸 */
+.app-screen [data-go="p28"].rec{
+  background:var(--primary)!important;color:#fff!important;
+  animation:recPulse 1.1s ease-in-out infinite;
+}
+.app-screen [data-go="p28"].rec .ico{stroke:#fff}
+@keyframes recPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(224,122,58,.4)}
+  55%{box-shadow:0 0 0 9px rgba(224,122,58,0)}
+}
+
+/* P10 聊天区：由 ai.js 打语义类，布局集中在这里调整 */
+/* 输入框长高时，聊天区用 --zg-ta-extra 让出空间，最新消息不被底栏盖住 */
+.app-screen .zg-chat-scroll{height:calc(522px - var(--zg-ta-extra,0px))!important;transition:height .08s ease}
+.app-screen .zg-chat-input{bottom:64px!important}
+
+/* P10 输入框：多行自适应（像微信），从 1 行到 5 行左右，超过后框内滚动 */
+.app-screen .zg-ta{
+  -webkit-appearance:none;appearance:none;
+  transition:height .08s ease;
+}
+.app-screen .zg-ta::placeholder{color:var(--txt3)}
+.app-screen .zg-ta::-webkit-scrollbar{width:0}
+
