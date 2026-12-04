@@ -29,6 +29,29 @@
     return (d.getMonth() + 1) + '月' + d.getDate() + '日 · ' +
       ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
+  /* 本周一 → 周日，固定 7 格，和 p14 那个七点同一口径。
+     已过去的日子复用 lastNDays 的真实数据；今天之后只放空占位，不编数据。 */
+  function weekDays() {
+    var WK = ['日', '一', '二', '三', '四', '五', '六'];
+    var all = S.lastNDays(7);
+    var offset = (new Date().getDay() + 6) % 7;      /* 距本周一几天 */
+    var out = all.slice(6 - offset);
+    for (var i = 1; i <= 6 - offset; i++) {
+      var d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + i);
+      out.push({
+        date: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2),
+        day: d.getDate(),
+        weekday: WK[d.getDay()],
+        items: [], mood: null, weather: null,
+        future: true
+      });
+    }
+    return out;
+  }
+  window.ZG_WEEK = weekDays;
+
   function toast(el, msg) {
     var root = el.closest('.app-screen') || el;
     var t = q(root, '.toast');
@@ -633,7 +656,7 @@
     var mode = isMonth ? 'month' : 'week';
     growthMode = mode; /* 返回 p11 时保持同一视图 */
 
-    var days = S.lastNDays(7);
+    var days = weekDays();
     var sc = q(el, 'div[style*="height:640px"]');
     var now = new Date(), y = now.getFullYear(), m = ('0' + (now.getMonth() + 1)).slice(-2);
     var prefix = y + '-' + m;

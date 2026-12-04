@@ -685,3 +685,7 @@
   max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding-bottom:2px;overscroll-behavior:contain;
 }
+
+/* 本周还没到的日子：占位但保持可读，不假装有记录 */
+.desk-day.future{opacity:.4}
+.desk-day.future .desk-day-ic{font-size:12px}

@@ -19,9 +19,10 @@
   }
   function node(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
 
-  /* 这周：7 天天气 + 真记录摘要 */
+  /* 这周：本周一到周日 7 格 + 真记录摘要 */
   function weekHTML() {
-    var days = S.lastNDays(7);
+    /* 与 p14 的七点同口径：固定周一到周日，今天之后的格子只是占位 */
+    var days = window.ZG_WEEK ? window.ZG_WEEK() : S.lastNDays(7);
     var rs = S.list().filter(function (r) { return r.date >= days[0].date; });
     var moodCount = {}, dayCount = 0, texts = [];
     rs.forEach(function (r) {
@@ -34,7 +35,8 @@
     var cells = days.map(function (d) {
       var ic = d.weather ? d.weather.icon : '·';
       var on = d.items.length ? ' on' : '';
-      return '<div class="desk-day' + on + '">' +
+      var fut = d.future ? ' future' : '';
+      return '<div class="desk-day' + on + fut + '">' +
         '<span class="desk-day-ic">' + ic + '</span>' +
         '<span class="desk-day-w">' + d.weekday + '</span></div>';
     }).join('');
