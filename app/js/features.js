@@ -269,9 +269,19 @@
     if (id === 'p09') saveBtns = qa(el, '[data-go="p15"]');
     if (id === 'p13') saveBtns = qa(el, '.sheet [data-go="p15"]');
     saveBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
         var entry = collectMood(el);
-        if (entry) addOnce(entry);
+        if (!entry) {
+          /* 没选情绪就点「记下了」：原来会照常跳到致谢页，却没落任何数据。
+             用户以为记下了、其实什么都没存——必须拦住并说清原因。 */
+          if (id === 'p13') {
+            e.preventDefault();
+            e.stopPropagation();
+            toast(el, '先选一个最像的感受，再记');
+          }
+          return;
+        }
+        addOnce(entry);
       });
     });
 
