@@ -1322,6 +1322,19 @@
       rowHtml('data-clear', '清除本机数据', '', true));
 
     qa(box, '[data-export]').forEach(function (r) { r.setAttribute('data-export', ''); });
+    /* 本机存储用了多少——「只存本机」的产品应该让用户看得见这件事，
+       而不是等写不进去了才说。过了 80% 直接把「该导出了」写在行上。 */
+    if (S.usage) {
+      var u = S.usage();
+      var size = u.bytes >= 1048576 ? (u.bytes / 1048576).toFixed(1) + ' MB'
+        : Math.max(1, Math.round(u.bytes / 1024)) + ' KB';
+      var pct = Math.round(u.used * 100);
+      var warn = pct >= 80;
+      box.insertAdjacentHTML('afterbegin',
+        '<div class="row" data-usage><span class="rt">本机存储</span>' +
+        '<span class="rv"' + (warn ? ' style="color:#B06A5A"' : '') + '>' +
+        size + ' · ' + pct + '%' + (warn ? ' 该导出了' : '') + '</span></div>');
+    }
     if (dataRow) {
       /* byText 命中的可能是行内的文字节点，取到整行再动，否则新行会插进上一行右侧 */
       var expRow = dataRow.closest('.row') || dataRow;

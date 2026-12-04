@@ -747,3 +747,32 @@ html.zg-keyboard .paper-screen[data-pid="p10"] .zg-chat-input{
   transform:translate(-50%,0) scale(.9);
 }
 .paper-screen[data-pid="p10"] .toast.show{transform:translate(-50%,0) scale(1)}
+
+/* ---- 13. 完成页直接记住第一条 ----
+   原来最后一屏只有一个「进入折光」，用户走到这里手里还是空的，
+   首页四张卡全是空态。把「第一次记录」放到进大厅之前，
+   代价是 5 个胶囊，收益是打开就有东西可看。 */
+.p07-pick{
+  margin-top:34px;width:100%;
+  display:flex;flex-direction:column;align-items:center;
+}
+.p07-pick-h{
+  font-size:13px;color:rgba(255,255,255,.82);letter-spacing:.02em;
+}
+.p07-pick-row{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+  margin-top:14px;padding:0 28px;max-width:340px;
+}
+.p07-chip{
+  font-size:13px;color:#fff;line-height:1;
+  padding:9px 13px;border-radius:999px;
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.3);
+  cursor:pointer;
+  transition:background .2s,border-color .2s,transform .16s;
+}
+.p07-chip:active{background:rgba(255,255,255,.26);transform:scale(.97)}
+.p07-pick-skip{
+  margin-top:22px;font-size:12.5px;color:rgba(255,255,255,.56);
+  cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}

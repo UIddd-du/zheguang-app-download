@@ -1064,6 +1064,34 @@
       cleanups.push(function () { window.ZG_AUDIO.leave(); });
     }
 
+    /* 语义补齐：必须放在各层注入之后，否则补的是还没生成的节点 */
+    syncA11y(el);
+
+    /* 完成页：让「第一次记录」发生在进首页之前。
+       原来这里只有一个「进入折光」，用户走完七屏手里还是空的，
+       首页几张卡全是空态——第一印象就是「这东西还没东西可看」。 */
+    if (id === 'p07') {
+      var pick = el.querySelector('[data-quick-pick]');
+      if (pick) {
+        pick.addEventListener('click', function (e) {
+          var c = e.target && e.target.closest ? e.target.closest('[data-mood]') : null;
+          if (!c) return;
+          var label = c.dataset.mood || '';
+          if (window.ZG_STORE && label && !pick.dataset.done) {
+            pick.dataset.done = '1';
+            window.ZG_STORE.add({
+              type: 'mood', label: label, emoji: c.dataset.emoji || '',
+              chips: [], text: '', quick: true, source: 'onboard'
+            });
+            toastMessage('记下了 · ' + label + '，这是你的第一条');
+            setTimeout(function () { go('p08'); }, 480);
+          } else {
+            go('p08');
+          }
+        });
+      }
+    }
+
     /* 「我的」置顶全部功能入口，避免二级页面只能靠隐蔽链接发现 */
     if (id === 'p12') {
       var recordBox = el.querySelector('.gtitle + div');
@@ -1213,7 +1241,7 @@
   }
 
   /* ---------------- Toast ---------------- */
-  function toastMessage(msg) {
+  function toastMessage(msg, ms) {
     var root = document.querySelector('.app-screen.in') || document.querySelector('.app-screen');
     if (!root) return;
     var t = root.querySelector('.toast');
@@ -1221,8 +1249,23 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(t._tm);
-    t._tm = setTimeout(function () { t.classList.remove('show'); }, 1600);
+    t._tm = setTimeout(function () { t.classList.remove('show'); }, ms || 1600);
   }
+
+  /* 存储层报错：写不进去、或者快写满了。这两件事必须让用户看见——
+     「界面说记下了、其实没落盘」是本机优先的产品最不能有的错。
+     延迟 240ms 再提示：写入失败往往紧跟在一次「记下了」之后，晚一步说
+     才不会反过来被那句成功提示盖掉。 */
+  window.addEventListener('zg:storage-full', function () {
+    setTimeout(function () {
+      toastMessage('这次没记下：本机存储满了。先到「我的 → 数据导出」备份，再清除旧记录。', 5000);
+    }, 240);
+  });
+  window.addEventListener('zg:storage-near', function (e) {
+    var d = (e && e.detail) || {};
+    if (d.stage >= 2) toastMessage('存储快满了，尽快导出一份备份。', 3200);
+    else toastMessage('记录已用到本机存储的 ' + Math.round((d.used || 0) * 100) + '%，建议导出一份备份。', 2800);
+  });
   function showToast(el) { toastMessage(el.dataset.toast || ''); }
 
   /* ---------------- 全局事件委托 ---------------- */
@@ -1398,10 +1441,106 @@
   window.addEventListener('load', fit);
   setTimeout(fit, 60);
 
+  /* ---------------- 无障碍：把视觉上已经成立的，补成读屏能理解的 ----------------
+     原型里的情绪格、快捷表情、场景卡都是 div + 点击：读屏读不出「这是什么」，
+     键盘也聚焦不到。这里只补语义（role / aria / tabindex）与键盘激活，
+     不改任何视觉与交互逻辑。重复调用安全，处理过的节点打 data-a11y 跳过。 */
+  function syncA11y(root) {
+    root = root || document;
+    var done = 0;
+
+    /* 情绪格 = 一组单选：容器 radiogroup，格子 radio */
+    [].forEach.call(root.querySelectorAll('[data-emo]'), function (g) {
+      if (!g.hasAttribute('role')) {
+        g.setAttribute('role', 'radiogroup');
+        g.setAttribute('aria-label', '此刻的感受');
+      }
+      [].forEach.call(g.querySelectorAll('.emo'), function (c) {
+        if (c.dataset.a11y === '1') return;
+        c.dataset.a11y = '1';
+        c.setAttribute('role', 'radio');
+        c.setAttribute('aria-checked', c.classList.contains('sel') ? 'true' : 'false');
+        c.setAttribute('aria-label', c.dataset.label || '感受');
+        c.setAttribute('tabindex', '0');
+        done++;
+      });
+    });
+
+    /* 只有图标没有文字的按钮，读屏会念成「按钮」，必须给名字 */
+    [].forEach.call(root.querySelectorAll('.cp-qemo'), function (b) {
+      if (b.dataset.a11y === '1') return;
+      b.dataset.a11y = '1';
+      b.setAttribute('role', 'button');
+      b.setAttribute('aria-label', (b.dataset.qemo || b.textContent.trim() || '表情') + '，记下此刻');
+      b.setAttribute('tabindex', '0');
+      done++;
+    });
+    [].forEach.call(root.querySelectorAll('.cp-scene'), function (b) {
+      if (b.dataset.a11y === '1') return;
+      b.dataset.a11y = '1';
+      b.setAttribute('role', 'button');
+      var t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      b.setAttribute('aria-label', t.slice(0, 40) || '选一个场景');
+      b.setAttribute('tabindex', '0');
+      done++;
+    });
+    [].forEach.call(root.querySelectorAll('.nback'), function (b) {
+      if (b.dataset.a11y === '1') return;
+      b.dataset.a11y = '1';
+      b.setAttribute('aria-label', '返回');
+      done++;
+    });
+
+    /* 可滚动区域要能聚焦才滚得动（键盘用户） */
+    [].forEach.call(root.querySelectorAll('.zg-act-list, .emo-many'), function (b) {
+      if (b.dataset.a11y === '1') return;
+      b.dataset.a11y = '1';
+      b.setAttribute('tabindex', '0');
+      b.setAttribute('role', 'group');
+      done++;
+    });
+    return done;
+  }
+
+  /* Enter / 空格激活我们标了语义的那些格子与卡片 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target && e.target.closest ? e.target.closest('.emo,.cp-qemo,.cp-scene') : null;
+    if (!t) return;
+    e.preventDefault();
+    t.click();
+  });
+
+  /* 选中态变化后同步 aria-checked，让读屏能念出「已选中」 */
+  document.addEventListener('click', function (e) {
+    var c = e.target && e.target.closest ? e.target.closest('.emo') : null;
+    if (!c) return;
+    var g = c.closest('[data-emo]');
+    if (!g) return;
+    setTimeout(function () {
+      [].forEach.call(g.querySelectorAll('.emo'), function (x) {
+        x.setAttribute('aria-checked', x.classList.contains('sel') ? 'true' : 'false');
+      });
+    }, 0);
+  }, true);
+
+  /* 页面里很多内容是先渲染字符串、再异步装饰的，统一用观察者兜住 */
+  var a11yTimer = 0;
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      clearTimeout(a11yTimer);
+      a11yTimer = setTimeout(function () {
+        var cur = document.querySelector('.app-screen.in');
+        if (cur) syncA11y(cur);
+      }, 60);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   /* 暴露给调试 */
   window.zg = {
     go: go, back: back, fit: fit, screens: SCREENS,
     handleSystemBack: handleSystemBack,
+    a11y: syncA11y,
     stack: function () { return navStack.slice(0, currentDepth + 1); }
   };
 

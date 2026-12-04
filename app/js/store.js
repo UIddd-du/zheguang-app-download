@@ -10,8 +10,19 @@
   var SETTINGS_KEY = 'zg.settings.v1';
   var KIT_KEY = 'zg.kit.v1';
   var ACTION_KEY = 'zg.actions.v1';
+  var SCHEMA_KEY = 'zg.schema.v1';
   var KIT_TAGS = ['焦虑', '低落', '烦躁', '疲惫', '通用'];
   var DEFAULT_ACTIONS = ['散步15分钟', '听一首喜欢的歌', '给朋友发消息', '23点前放下手机'];
+
+  /* ============================================================
+     数据版本：本地数据的结构版本号。改字段就 +1，并在 MIGRATIONS
+     里补一条「从上一版升到这一版」的函数。没有这一步，用户手里的
+     旧记录在字段改名后会整条读不出来——而这是「只存本机」的产品
+     最不能出的错，因为用户没有云端副本可以重来。
+     ============================================================ */
+  var SCHEMA = 2;
+  /* localStorage 的常见上限是 5MB；实际值各浏览器不同，这里只做水位估算 */
+  var LIMIT = 5 * 1024 * 1024;
 
   function safeParse(raw, fallback) {
     try { return JSON.parse(raw || '') || fallback; } catch (e) { return fallback; }
@@ -32,12 +43,87 @@
 
   function load() {
     var data = safeParse(localStorage.getItem(KEY), null);
-    if (!data || !Array.isArray(data.records)) data = { v: 1, records: [] };
+    if (!data || !Array.isArray(data.records)) data = { v: SCHEMA, records: [] };
     return data;
   }
+
+  /* ---------------- 写入：失败必须能被听见 ----------------
+     原来 6 处 setItem 全是 try/catch 吞错。localStorage 写满时
+     「界面说记下了、其实没落盘」，重启就丢——对一个承诺
+     「我真实记下你的东西」的产品，这是最不能留的错。
+     现在统一走 write()：成功返回 true，失败派发 zg:storage-full，
+     由界面给出可见提示并引导导出。 */
+  function fire(name, detail) {
+    try { window.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) {}
+  }
+  var failedKeys = [];
+  function write(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch (e) {
+      if (failedKeys.indexOf(key) < 0) failedKeys.push(key);
+      fire('zg:storage-full', { key: key, reason: (e && e.name) || 'error', quota: usage() });
+      return false;
+    }
+  }
+
+  /* 已用容量：localStorage 按 UTF-16 存，一个字符占两字节 */
+  function usage() {
+    var chars = 0, keys = 0;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || k.indexOf('zg.') !== 0) continue;
+      chars += (localStorage.getItem(k) || '').length + k.length;
+      keys++;
+    }
+    var bytes = chars * 2;
+    return { bytes: bytes, keys: keys, limit: LIMIT, used: Math.min(1, bytes / LIMIT) };
+  }
+
+  /* 水位提醒：过 80% / 92% 各提醒一次，每档只提一次，不做弹窗骚扰 */
+  var levelWarned = 0, writeTick = 0;
+  function checkLevel() {
+    if (++writeTick % 8) return;           // 每 8 次写抽样一次，避免每次全量扫描
+    var u = usage();
+    var stage = u.used >= 0.92 ? 2 : (u.used >= 0.8 ? 1 : 0);
+    if (stage > levelWarned) {
+      levelWarned = stage;
+      fire('zg:storage-near', { used: u.used, stage: stage, bytes: u.bytes });
+    }
+  }
+
   function persist(data) {
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    if (write(KEY, JSON.stringify(data))) checkLevel();
     return data;
+  }
+
+  /* ---------------- 迁移 ---------------- */
+  var MIGRATIONS = {
+    /* v1 → v2：早期记录只有 ts 没有 date；行动记录早期用单数 name */
+    1: function (data) {
+      (data.records || []).forEach(function (r) {
+        if (!r.date && r.ts) r.date = dateKey(new Date(r.ts));
+        if (r.type === 'action' && !Array.isArray(r.names)) r.names = r.name ? [r.name] : [];
+        delete r.name;
+      });
+      return data;
+    }
+  };
+
+  function migrate() {
+    var rec = safeParse(localStorage.getItem(SCHEMA_KEY), null);
+    var from = (rec && Number(rec.v)) || 1;
+    if (from >= SCHEMA) return { from: from, to: from, ran: 0 };
+    var data = load();
+    var ran = 0;
+    for (var v = from; v < SCHEMA; v++) {
+      if (typeof MIGRATIONS[v] === 'function') { data = MIGRATIONS[v](data) || data; ran++; }
+    }
+    data.v = SCHEMA;
+    write(KEY, JSON.stringify(data));
+    write(SCHEMA_KEY, JSON.stringify({ v: SCHEMA, at: Date.now() }));
+    return { from: from, to: SCHEMA, ran: ran };
   }
 
   function add(entry) {
@@ -88,7 +174,14 @@
   }
 
   function exportJSON() {
-    var payload = { app: '折光', version: 1, exportedAt: new Date().toISOString(), data: {} };
+    /* 备份里带上结构版本：导入时按它决定要不要迁移，而不是假设备份总是最新格式 */
+    var payload = {
+      app: '折光',
+      version: SCHEMA,
+      exportedAt: new Date().toISOString(),
+      count: load().records.length,
+      data: {}
+    };
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
       if (k && k.indexOf('zg.') === 0) {
@@ -110,23 +203,33 @@
   }
 
   /* 读回导出的 JSON。只认 zg. 开头的键，不覆盖别的东西。
-     返回值 = 实际写入的键数量；文件不对就抛错，由调用方给提示。 */
+     返回值 = 实际写入的键数量；文件不对就抛错，由调用方给提示。
+     写入走 write()：读备份也可能撑爆配额，不能装作成功。
+     备份版本比当前低时，落盘后立刻迁移一次——不做这步，用户从旧机器
+     搬回来的记录会在新版本里缺字段。 */
   function importJSON(text) {
     var payload;
     try { payload = JSON.parse(text); } catch (e) { throw new Error('bad-json'); }
     if (!payload || typeof payload !== 'object' || !payload.data || typeof payload.data !== 'object') {
       throw new Error('not-zheguang');
     }
-    var n = 0;
+    var n = 0, lost = 0;
     Object.keys(payload.data).forEach(function (k) {
       if (k.indexOf('zg.') !== 0) return;
+      if (k === SCHEMA_KEY) return;                 // 版本键最后按备份声明重写，不能沿用文件里的旧值
       var v = payload.data[k];
-      localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
-      n++;
+      if (write(k, typeof v === 'string' ? v : JSON.stringify(v))) n++; else lost++;
     });
-    if (!n) throw new Error('empty');
+    if (!n) throw new Error('write-failed');
+    if (lost) fire('zg:storage-full', { key: 'import', reason: 'partial' });
+
+    var from = Number(payload.version) || 1;
+    write(SCHEMA_KEY, JSON.stringify({ v: Math.max(1, Math.min(SCHEMA, from)), at: Date.now() }));
+    var m = migrate();
+    lastImport = { keys: n, lost: lost, from: m.from, to: m.to, migrated: m.ran };
     return n;
   }
+  var lastImport = null;
 
   /* ============================================================
      情绪 → 天气 / 光棱崽四态：全 App 唯一映射表
@@ -219,7 +322,7 @@
   function saveSettings(patch) {
     var s = settings();
     Object.keys(patch || {}).forEach(function (k) { s[k] = patch[k]; });
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+    write(SETTINGS_KEY, JSON.stringify(s));
     return s;
   }
 
@@ -241,15 +344,14 @@
     var d = actionLoad();
     if (d.names.indexOf(name) > -1) return false;
     d.names.push(name);
-    try { localStorage.setItem(ACTION_KEY, JSON.stringify(d)); } catch (e) {}
-    return true;
+    return write(ACTION_KEY, JSON.stringify(d));
   }
   function actionRemove(name) {
     var d = actionLoad();
     var i = d.names.indexOf(name);
     if (i < 0) return false;
     d.names.splice(i, 1);
-    try { localStorage.setItem(ACTION_KEY, JSON.stringify(d)); } catch (e) {}
+    write(ACTION_KEY, JSON.stringify(d));
     return true;
   }
   /* 今日勾选 = 落一条真实的 type:'action' 记录；取消勾选 = 从今天的记录里摘掉。
@@ -313,7 +415,7 @@
     return d;
   }
   function kitPersist(d) {
-    try { localStorage.setItem(KIT_KEY, JSON.stringify(d)); } catch (e) {}
+    write(KIT_KEY, JSON.stringify(d));
     return d;
   }
   function kitList() {
@@ -370,6 +472,10 @@
     return kitLoad().items.some(function (x) { return (x.detail || '').slice(0, 60) === t; });
   }
 
+  /* 启动即迁移：必须早于任何页面读数据，否则页面会先拿到旧结构 */
+  var bootMigration = { from: SCHEMA, to: SCHEMA, ran: 0 };
+  try { bootMigration = migrate(); } catch (e) {}
+
   window.ZG_STORE = {
     add: add,
     addUnique: addUnique,
@@ -398,6 +504,11 @@
     importJSON: importJSON,
     download: download,
     clear: clear,
-    dateKey: dateKey
+    dateKey: dateKey,
+    /* 容量与版本：设置页 / 存储失败提示会用 */
+    usage: usage,
+    migrate: migrate,
+    schema: function () { return { v: SCHEMA, boot: bootMigration }; },
+    lastImport: function () { return lastImport; }
   };
 })();
