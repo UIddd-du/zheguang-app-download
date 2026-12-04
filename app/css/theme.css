@@ -689,3 +689,61 @@
 /* 本周还没到的日子：占位但保持可读，不假装有记录 */
 .desk-day.future{opacity:.4}
 .desk-day.future .desk-day-ic{font-size:12px}
+
+/* ---- 11.4 对话页：按微信的排法重排（2026-12-04） ----
+   微信的对话不是「卡片从上往下排」，是「消息从输入栏往上堆」：
+   内容不满一屏时贴底，多了才往上长。靠首个子元素 margin-top:auto 实现，
+   不用 justify-content:flex-end（那会让超出部分无法向上滚动）。 */
+.paper-screen[data-pid="p10"] .zg-chat-scroll{
+  display:flex;flex-direction:column;
+  padding-bottom:10px !important;
+}
+.paper-screen[data-pid="p10"] .zg-chat-scroll > *:first-child{margin-top:auto}
+
+/* 时间分隔：居中一小条，带一点纸底才压得住水彩纹 */
+.zg-chat-time{
+  align-self:center;flex:none;
+  margin:2px 0 14px;padding:2px 10px;border-radius:999px;
+  background:rgba(255,253,248,.72);
+  font-size:10.5px;color:#B29A82;letter-spacing:.04em;line-height:1.5;
+}
+
+/* 三个开口：把最难的「第一句」替用户说出来 */
+.zg-chat-quick{
+  display:flex;flex-wrap:wrap;gap:8px;
+  margin:0 0 16px 48px;           /* 48 = 头像 40 + 间距 8，和气泡左沿对齐 */
+}
+.zg-chat-quick span{
+  font-size:12.5px;color:#8A6A48;line-height:1.4;
+  padding:7px 13px;border-radius:999px;
+  background:rgba(255,253,248,.9);
+  border:1px dashed #DFC9AC;cursor:pointer;
+  transition:background .2s,border-color .2s;
+}
+.zg-chat-quick span:active{background:#FDF1E0;border-color:#D9BE9C}
+
+/* 朗读 / 收进急救箱：原来两枚胶囊浮在纸纹上，看不清也占地方。
+   收成气泡下一行小字，用 · 分隔——微信的次要动作也是这么处理的 */
+.paper-screen[data-pid="p10"] .ai-acts{gap:0;margin-top:5px;flex-wrap:nowrap}
+.paper-screen[data-pid="p10"] .ai-acts .ai-say + .ai-say::before{
+  content:'·';margin:0 8px;color:#D3BFA6;
+}
+.paper-screen[data-pid="p10"] .app-screen .ai-say,
+.paper-screen[data-pid="p10"] .ai-say{color:#A38B72;font-size:11px}
+
+/* 键盘态：输入栏贴着键盘上沿，列表跟着变短，标题栏与返回键留在原位。
+   这是微信的做法——整板上移会把顶栏顶出屏幕，用键盘时等于把人关在页里。 */
+html.zg-keyboard .paper-screen[data-pid="p10"] .zg-chat-scroll{
+  height:max(200px, calc(586px - var(--zg-ta-extra,0px) - var(--zg-kb,0px))) !important;
+}
+html.zg-keyboard .paper-screen[data-pid="p10"] .zg-chat-input{
+  bottom:var(--zg-kb,0px) !important;
+}
+
+/* 对话页的提示条：原来居中 46%，正好压在气泡上。
+   挪到输入栏上方，和微信的轻提示一样不挡内容；键盘弹起时跟着输入栏走 */
+.paper-screen[data-pid="p10"] .toast{
+  top:auto;bottom:calc(86px + var(--zg-kb,0px));
+  transform:translate(-50%,0) scale(.9);
+}
+.paper-screen[data-pid="p10"] .toast.show{transform:translate(-50%,0) scale(1)}

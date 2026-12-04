@@ -35,9 +35,18 @@
      不设 480px 死上限；旋转屏 / 收键盘 / 返回时复位。 */
   var keyboardDp = 0;
   var keyboardShift = 0;
+  var fitK = 1;                       /* 当前画板缩放，用于把屏幕 px 换成设计 px */
+  /* 当前页是不是对话页：对话页键盘态走「缩短列表」而不是「整板上移」 */
+  function isChatScreen() {
+    var cur = stage && stage.querySelector('.app-screen');
+    return !!(cur && cur.getAttribute('data-pid') === 'p10');
+  }
   function applyKeyboardShift() {
     if (keyboardShift <= 0) clearChatPad();   // 收键盘后把临时撑高的聊天区还原
-    document.documentElement.style.setProperty('--zg-keyboard-shift', (-keyboardShift) + 'px');
+    var chat = keyboardShift > 0 && isChatScreen();
+    document.documentElement.style.setProperty('--zg-keyboard-shift', chat ? '0px' : (-keyboardShift) + 'px');
+    /* --zg-kb 只在设计稿坐标系里用（列表高度 / 输入栏底距），要按缩放折算 */
+    document.documentElement.style.setProperty('--zg-kb', (chat ? Math.round(keyboardShift / (fitK || 1)) : 0) + 'px');
     document.documentElement.classList.toggle('zg-keyboard', keyboardShift > 0);
   }
   function isTextField(el) {
@@ -62,6 +71,24 @@
   }
   function revealFocused(el) {
     if (!isNative || !keyboardDp || !isTextField(el)) return;
+    /* 对话页按微信的排法：不动整块画板，改成「输入栏贴键盘 + 列表变短」。
+       整板上移会把标题栏和返回键顶出屏幕，用键盘时等于把人关在页面里。 */
+    var host = el.closest ? el.closest('.app-screen') : null;
+    if (host && host.getAttribute('data-pid') === 'p10') {
+      clearChatPad();
+      var chat = host.querySelector('.zg-chat-scroll');
+      if (keyboardShift !== keyboardDp) {
+        keyboardShift = keyboardDp;
+        applyKeyboardShift();
+      }
+      /* 列表是高度过渡（.08s）缩下去的，等它真的矮了再贴底，
+         否则算出来的 scrollTop 还是旧高度的底 */
+      if (chat) {
+        chat.scrollTop = chat.scrollHeight;
+        setTimeout(function () { chat.scrollTop = chat.scrollHeight; }, 90);
+      }
+      return;
+    }
     var rect = el.getBoundingClientRect();
     var unshiftedBottom = rect.bottom + keyboardShift;   // rect 已含当前平移，先还原
     var keyboardTop = window.innerHeight - keyboardDp;
@@ -294,6 +321,7 @@
     var w = rect.width - pad, h = rect.height - pad;
     var k = Math.min(w / 375, h / 812);
     if (!isFinite(k) || k <= 0) k = 1;
+    fitK = k;
     stage.style.transform = 'scale(' + k + ')';
     wrap.style.width = (375 * k) + 'px';
     wrap.style.height = (812 * k) + 'px';

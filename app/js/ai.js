@@ -367,6 +367,45 @@
     return row;
   }
 
+  /* 时间分隔：跟微信一样，消息之间隔久了才出现一条居中的时间。
+     不做「每条都挂时间」——那样一屏全是数字，反而吵。 */
+  function clockOf(ts) {
+    var d = new Date(ts);
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h < 6 ? '凌晨' : h < 12 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上';
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return ap + hh + ':' + ('0' + m).slice(-2);
+  }
+  function timeLabel(ts, withDay) {
+    var t = clockOf(ts);
+    if (!withDay) return t;
+    var d = new Date(ts), n = new Date();
+    var same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+    if (same) return '今天 ' + t;
+    var yd = new Date(n.getTime() - 86400000);
+    if (d.getFullYear() === yd.getFullYear() && d.getMonth() === yd.getMonth() && d.getDate() === yd.getDate()) return '昨天 ' + t;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + t;
+  }
+  function timeDivider(ts, withDay) {
+    var row = document.createElement('div');
+    row.className = 'zg-chat-time';
+    row.textContent = timeLabel(ts, withDay);
+    return row;
+  }
+
+  /* 空对话时的三个开口：不是引导教程，是替用户把最难的第一句说出来 */
+  function quickStarts(onPick) {
+    var wrap = document.createElement('div');
+    wrap.className = 'zg-chat-quick';
+    ['有点累', '说不清楚', '今天还行'].forEach(function (t) {
+      var b = document.createElement('span');
+      b.textContent = t;
+      b.addEventListener('click', function () { onPick(t); });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+
   /* ---------------- 对话 ---------------- */
   function mountChat(el) {
     var scroller = null;
@@ -481,19 +520,50 @@
       thread.push({ r: 'u', t: text, ts: now }, { r: 'a', t: reply, ts: now + 1 });
       saveHistoryOf('main', thread);
       scroller.appendChild(bubble('ai', reply));
+      pruneActs();
       scrollBottom();
       busy = false;
       if (sendBtn) sendBtn.style.opacity = '1';
       toast(el, '网络没连上，先用离线陪伴回应你');
     }
 
-    /* 渲染唯一那条对话；没聊过时只放一句轻轻的招呼 */
+    /* 隔了 15 分钟以上才值得再插一条时间，否则一段连续对话会被切成好几块 */
+    function needDivider(ts) {
+      var last = thread[thread.length - 1];
+      return !last || ts - last.ts > 15 * 60 * 1000;
+    }
+
+    /* 朗读 / 收藏只留在最新那条回复上。每条都挂一排小字，
+       读起来像一列清单，不像一次对话 */
+    function pruneActs() {
+      var all = scroller.querySelectorAll('.ai-acts');
+      for (var i = 0; i < all.length - 1; i++) {
+        if (all[i].parentNode) all[i].parentNode.removeChild(all[i]);
+      }
+    }
+
+    /* 渲染唯一那条对话；没聊过时放一句招呼 + 三个开口。
+       时间分隔只在这几条之间隔得够久时出现，跟微信一个规则。 */
     function renderThread() {
       scroller.innerHTML = '';
       if (!thread.length) {
+        scroller.appendChild(timeDivider(Date.now(), true));
         scroller.appendChild(bubble('ai', GREETING));
+        scroller.appendChild(quickStarts(function (t) {
+          input.value = t;
+          autoGrow();
+          send();
+        }));
       } else {
-        thread.forEach(function (m) { scroller.appendChild(bubble(m.r === 'u' ? 'user' : 'ai', m.t)); });
+        var prev = 0;
+        thread.forEach(function (m) {
+          if (!prev || m.ts - prev > 15 * 60 * 1000) {
+            scroller.appendChild(timeDivider(m.ts, !prev));
+          }
+          prev = m.ts;
+          scroller.appendChild(bubble(m.r === 'u' ? 'user' : 'ai', m.t));
+        });
+        pruneActs();
       }
       scrollBottom();
     }
@@ -541,6 +611,14 @@
       /* 对方主动说过的人/事/偏好，悄悄记进本地，不打断对话 */
       if (window.ZG_MEMORY) window.ZG_MEMORY.remember(text);
 
+      /* 开口只会用一次：说出去之后它就退场，不留在对话里当装饰 */
+      var qk = scroller.querySelector('.zg-chat-quick');
+      if (qk) qk.remove();
+      /* 空态那条时间已经标过「今天」，第一条消息紧接着它，别再插一条 */
+      var introHasTime = !scroller.querySelector('.ai-bub-u') && scroller.querySelector('.zg-chat-time');
+      if (!introHasTime && needDivider(Date.now())) {
+        scroller.appendChild(timeDivider(Date.now(), !thread.length));
+      }
       scroller.appendChild(bubble('user', text));
       input.value = '';
       if (isArea) { input.style.height = '44px'; input.style.overflowY = 'hidden'; }
@@ -585,6 +663,7 @@
         thread.push({ r: 'u', t: text, ts: now }, { r: 'a', t: reply, ts: now + 1 });
         saveHistoryOf('main', thread);
         scroller.appendChild(bubble('ai', reply));
+        pruneActs();
         scrollBottom();
         busy = false;
         if (sendBtn) sendBtn.style.opacity = '1';
