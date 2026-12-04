@@ -71,7 +71,7 @@
         '<div class="cp-quick-h">记一笔，两下就好 <span class="cp-quick-sub">不想写也可以</span></div>' +
         '<div class="cp-qemos">' + emos + '</div>' +
         '<div class="cp-qacts">' + acts + '</div>' +
-        '<div class="cp-quick-hint">点一个表情就好，活动可以选、也可以不选。</div>' +
+        '<div class="cp-quick-hint">不用连续打卡。选一个最像的就好，活动可以不选。</div>' +
       '</div>');
     sc.insertBefore(box, sc.firstChild);
 
@@ -192,13 +192,20 @@
     if (id === 'p08') {
       var hero = q(el, '.glz-hero');
       if (hero) {
+        /* 夜里让它睡下：同一只角色，换姿态而不是换设定 */
+        var hr = new Date().getHours();
+        var night = hr >= 22 || hr < 5;
+        var key = night ? 'sleep' : mood.k;
         var img = q(hero, '.glz-sticker img');
-        if (img) img.src = src;
+        if (img) {
+          img.src = 'assets/design/glz-' + key + '-lively.png';
+          if (img.parentNode) img.parentNode.classList.toggle('sleep', key === 'sleep');
+        }
         var note = q(hero, '.glz-note');
         if (note) {
           /* 首页只放短句，长台词留给致谢页，避免挤在贴纸旁溢出 */
           var short = { happy: '今天也<br>亮亮的。', low: '我在<br>陪着你。', sleep: '安静<br>待一会儿。', calm: '今天不用<br>做得更好。' };
-          note.innerHTML = m ? (short[mood.k] || short.calm) : short.calm;
+          note.innerHTML = night ? '夜里了，<br>早点休息。' : (m ? (short[mood.k] || short.calm) : short.calm);
         }
       }
     }

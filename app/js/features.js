@@ -678,8 +678,24 @@
     if (!rs.length) {
       if (sc) {
         sc.innerHTML = '';
-        sc.appendChild(node('<div class="pz-scribble" style="margin:24px 0">等记下第一笔，这里会变成你真实的' +
-          (isMonth ? '一个月' : '一周') + ' ✿</div>'));
+        /* 空态不等同于「空白」：说清这里会长出什么，并给一条能立刻走的路 */
+        var week = '';
+        for (var i = 0; i < 7; i++) week += '<span></span>';
+        var empty = node(
+          '<div class="rep-empty">' +
+            '<i class="pz-tape"></i>' +
+            '<div class="rep-empty-t">' + weekWord + '还空着</div>' +
+            '<div class="rep-empty-b">记下第一笔之后，这里会长出：<br>' +
+              '<i>·</i> 你每天的心情天气<br>' +
+              '<i>·</i> 出现最多的感受<br>' +
+              '<i>·</i> 你写得最多的一句话</div>' +
+            '<div class="rep-empty-week">' + week + '</div>' +
+            '<span class="rep-empty-go" data-go="p09">去记第一笔 →</span>' +
+            '<div class="rep-empty-b" style="margin-top:12px;font-size:11.5px;color:#B29A82">' +
+              '报告只呈现你真实记下的东西，不会替你编一个故事。' +
+            '</div>' +
+          '</div>');
+        sc.appendChild(empty);
       }
       /* 空报告不提供分享：没什么可分享的，别摆一个点了没意义的按钮 */
       var shareBar = qa(el, 'button').filter(function (b) { return /分享这份洞察/.test(b.textContent || ''); })[0];

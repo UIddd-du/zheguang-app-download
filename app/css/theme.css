@@ -548,3 +548,140 @@
   .glz-sticker img,.zg-lock-face,.cp-qemo,.cp-qact,.cp-scene,.cp-qword,.audio-eq.on i{animation:none;transition:none}
   .audio-sheet{animation:none}
 }
+
+/* ---- 10. 情绪选择：按「亮一点 / 平常 / 沉一点」分组 ----
+   12 张脸在小尺寸下几乎分不出，分组 + 组色条比继续画表情更有效。
+   每档（6/12/18）都保留三组，不会因为档位少就只剩负面情绪。 */
+.emo-grid{display:block;padding:0 18px}
+.emo-grp{margin-bottom:11px}
+.emo-grp-t{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;letter-spacing:.06em;color:#A3855F;
+  margin:0 0 7px 2px;
+}
+.emo-grp-t::before{content:"";width:14px;height:2px;border-radius:2px;background:currentColor;opacity:.6}
+.emo-grp.g-up .emo-grp-t{color:#BE8043}
+.emo-grp.g-mid .emo-grp-t{color:#8A967F}
+.emo-grp.g-down .emo-grp-t{color:#78899F}
+.emo-grp-cells{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:8px}
+.paper-screen .emo{
+  height:80px;border-radius:13px;padding:3px 2px 5px;gap:0;
+}
+.paper-screen .emo .e-ic{height:48px}
+.paper-screen .emo .e-ic img{width:48px;height:48px}
+.paper-screen .emo .e-lb{font-size:11.5px;font-weight:600;color:#6B5545;letter-spacing:.02em}
+.paper-screen .emo.sel{transform:translateY(-2px);border:1.5px solid #D9904E;background:#FDF0DD}
+.paper-screen .emo.sel .e-lb{color:#B4703A}
+/* 分组后多了一行组标题：把弹层拉高一点，保证「有多浓」不被挡在按钮后面 */
+.app-screen[data-pid="p13"] .sheet{height:72% !important}
+
+/* p17 空报告：与其留白，不如告诉人「这里会长出什么」 */
+.rep-empty{margin:14px 20px 0;padding:20px 18px 18px;background:#FFFDF8;border:1px solid #EADCC8;border-radius:14px;position:relative}
+.rep-empty-t{font-size:15px;font-weight:600;color:#6B5545}
+.rep-empty-b{font-size:12.5px;color:#A3855F;line-height:1.8;margin-top:8px}
+.rep-empty-b i{font-style:normal;color:#C08A52}
+.rep-empty-week{display:flex;gap:6px;margin:14px 0 4px}
+.rep-empty-week span{flex:1;height:44px;border:1.5px dashed #E0CDB4;border-radius:10px;background:#FFFCF5}
+.rep-empty-go{
+  display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+  font-size:13px;color:#fff;background:linear-gradient(180deg,#E5A365,#D9904E);
+  padding:8px 18px;border-radius:999px;
+}
+
+/* ---- 11. 首页桌面：第二页「这周」 ---- */
+.desk-week{
+  position:absolute;z-index:5;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  background-color:#FFF8EE;
+  background-image:url('../assets/design/journal-bg-01.png');
+  background-size:cover;background-position:center top;background-repeat:no-repeat;
+  transform:translateX(101%);
+  transition:transform .36s cubic-bezier(.32,.72,0,1);
+  will-change:transform;
+}
+.desk-week.on{transform:translateX(0)}
+.desk-in{padding:10px 16px 28px}
+.desk-sheet{
+  background:#FFFDF8;border:1px solid #EADCC8;border-radius:16px;
+  padding:16px 15px 18px;box-shadow:0 10px 24px -18px rgba(61,43,31,.55);
+}
+.desk-back{
+  font-size:12px;color:#C08346;font-weight:400;
+  margin-left:auto;letter-spacing:0;
+}
+.desk-h{
+  font-family:'STKaiti','KaiTi','楷体',cursive;
+  font-size:20px;color:#6B5545;letter-spacing:.04em;
+  display:flex;align-items:baseline;
+}
+.desk-strip{display:flex;gap:6px;margin-top:12px}
+.desk-day{
+  flex:1;height:56px;border:1.5px dashed #E0CDB4;border-radius:12px;background:#FFFCF5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+}
+.desk-day.on{background:#FFF6E8;border-style:solid;border-color:#EADCC8}
+.desk-day-ic{font-size:15px;line-height:1.1}
+.desk-day-w{font-size:10px;color:#A3855F}
+.desk-sum{font-size:13px;color:#6B5545;margin-top:15px;line-height:1.8}
+.desk-sum b{color:#C08346;font-weight:600}
+.desk-sub{font-size:11.5px;color:#A3855F;margin:18px 0 8px;letter-spacing:.08em}
+.desk-row{
+  display:flex;align-items:center;gap:8px;
+  background:#FFFDF8;border:1px solid #EADCC8;border-radius:12px;
+  padding:9px 12px;margin-bottom:7px;font-size:12.5px;color:#6B5545;
+}
+.desk-row-ic{flex:0 0 auto;font-size:13px;line-height:1}
+.desk-row-t{
+  flex:0 0 auto;max-width:92px;font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.desk-row-x{color:#A3855F;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-links{display:flex;gap:16px;margin-top:16px}
+.desk-link{font-size:12.5px;color:#C08346}
+.desk-empty{font-size:13px;color:#A3855F;line-height:1.9;margin-top:20px}
+.desk-dots{
+  position:absolute;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:7px;z-index:7;
+}
+.desk-dots i{
+  display:block;width:6px;height:6px;border-radius:50%;
+  background:#D9C4A6;transition:width .25s,background .25s;
+}
+.desk-dots i.on{width:16px;border-radius:3px;background:#C08346}
+
+/* ---- 12. 首页贴纸感：情绪与场景不再是「方块」，是桌上的小物件 ---- */
+.app-screen[data-pid="p08"] .cp-qemo{transform:rotate(-1.6deg)}
+.app-screen[data-pid="p08"] .cp-qemo:nth-child(2n){transform:rotate(1.5deg)}
+.app-screen[data-pid="p08"] .cp-qemo:nth-child(3n){transform:rotate(-.5deg)}
+.app-screen[data-pid="p08"] .cp-qemo:hover{transform:translateY(-2px) rotate(0)}
+.app-screen[data-pid="p08"] .cp-qemo.sel{transform:translateY(-3px) rotate(0)}
+.app-screen[data-pid="p08"] .cp-scene{
+  transform:rotate(-.9deg);
+  box-shadow:2px 5px 12px -8px rgba(107,85,69,.65);
+}
+.app-screen[data-pid="p08"] .cp-scene:nth-child(2){transform:rotate(1deg)}
+.app-screen[data-pid="p08"] .cp-scene:nth-child(3){transform:rotate(-.4deg)}
+.app-screen[data-pid="p08"] .cp-scene-ic{filter:saturate(.9)}
+
+/* 12 档要在 72% 弹层里放得下三组 + 浓度滑块：收紧格子与组间距 */
+.paper-screen .emo{height:68px;border-radius:12px;padding:2px 2px 4px}
+.paper-screen .emo .e-ic{height:44px}
+.paper-screen .emo .e-ic img{width:44px;height:44px}
+.emo-grp{margin-bottom:6px}
+.emo-grp-t{margin:0 0 4px 2px}
+/* 悬浮提示要像一枚独立的小标签，不能和卡片文字糊在一起 */
+
+/* 「这周 ›」入口：贴在「记一笔」标题行右侧，像一张折角的小标签 */
+.desk-tip{
+  margin-left:auto;flex:0 0 auto;
+  font-size:11.5px;color:#B4703A;letter-spacing:0;
+  padding:2px 10px;border-radius:999px;
+  background:#FDF3E3;border:1px solid #EBD5B6;
+  font-weight:600;
+}
+
+/* 18 档：网格自己滚，不把浓度滑块挤出去 */
+.app-screen[data-pid="p13"] .emo-many{
+  max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding-bottom:2px;overscroll-behavior:contain;
+}

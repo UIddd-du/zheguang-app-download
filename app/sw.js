@@ -1,5 +1,5 @@
 /* 折光 App · 离线缓存（PWA） */
-const CACHE = 'zheguang-v62';
+const CACHE = 'zheguang-v64';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   './js/voice.js',
   './js/audio.js',
   './js/ai.js',
+  './js/desk.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon-192.png',

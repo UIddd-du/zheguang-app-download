@@ -348,11 +348,27 @@
   }
 
   /* ---------------- 表情 ---------------- */
-  var EMOS = [
-    ['😊', '愉悦'], ['🥰', '温暖'], ['😌', '平静'], ['💪', '充实'],
-    ['😐', '普通'], ['😔', '低落'], ['😤', '烦躁'], ['😰', '焦虑'],
-    ['😩', '疲惫'], ['😢', '难过'], ['🥺', '委屈'], ['😶', '麻木']
+  /* 按效价分三组：12 张脸差别很细微，分组比换脸更能降低选择成本。
+     每组顺序即展示顺序，少/中/多三档都从组头顺次截取，不会漏掉冷门情绪。 */
+  var EMO_GROUPS = [
+    { k: 'up', t: '亮一点', items: [['😊', '愉悦'], ['🥰', '温暖'], ['💪', '充实'], ['🤗', '被抱住']] },
+    { k: 'mid', t: '平常', items: [['😌', '平静'], ['😐', '普通'], ['🌤', '还好'], ['😮‍💨', '松口气']] },
+    { k: 'down', t: '沉一点', items: [['😔', '低落'], ['😤', '烦躁'], ['😰', '焦虑'], ['😩', '疲惫'], ['😢', '难过'], ['🥺', '委屈'], ['😶', '麻木'], ['🥹', '想哭'], ['🫠', '快融化'], ['😑', '无语']] }
   ];
+  var EMOS = EMO_GROUPS[0].items.slice(0, 4)
+    .concat(EMO_GROUPS[1].items.slice(0, 4))
+    .concat(EMO_GROUPS[2].items.slice(0, 4));
+
+  /* 6 / 12 / 18 三档 → 每组取前 N 个，保证每档都有正/中/负三类 */
+  function emoGroups(n) {
+    var per = n === 6 ? 2 : (n === 18 ? 99 : 4);
+    var out = [];
+    EMO_GROUPS.forEach(function (g) {
+      var items = g.items.slice(0, per);
+      if (items.length) out.push({ k: g.k, t: g.t, items: items });
+    });
+    return out;
+  }
 
   /* ---------------- 底栏 ---------------- */
   var TABS = [
@@ -921,15 +937,28 @@
         var s = JSON.parse(localStorage.getItem('zg.settings.v1') || '{}');
         if (s.emojiCount === 6) n = 6; else if (s.emojiCount === 18) n = 18;
       } catch (e) {}
-      var pool = n === 6 ? [EMOS[0], EMOS[2], EMOS[4], EMOS[5], EMOS[6], EMOS[7]]
-        : (n === 18 ? EMOS.concat([['🥹','想哭'],['😮‍💨','松口气'],['🫠','快融化'],['😑','无语'],['🤗','被抱住'],['🌤','还好']]) : EMOS);
-      g.innerHTML = pool.map(function (e) {
-        var tint = ZG_EMO.tint(e[1] || e[0]);
-        return '<div class="emo" data-emoji="' + e[0] + '" data-label="' + e[1] + '"' +
-          (tint ? ' style="--emo-tint:' + tint + '"' : '') + '>' +
-          '<span class="e-ic">' + ZG_EMO.html(e[1] || e[0], 72) + '</span>' +
-          '<span class="e-lb">' + e[1] + '</span></div>';
+      var pool = emoGroups(n);
+      g.innerHTML = pool.map(function (grp) {
+        var cells = grp.items.map(function (e) {
+          var tint = ZG_EMO.tint(e[1] || e[0]);
+          return '<div class="emo" data-emoji="' + e[0] + '" data-label="' + e[1] + '"' +
+            (tint ? ' style="--emo-tint:' + tint + '"' : '') + '>' +
+            '<span class="e-ic">' + ZG_EMO.html(e[1] || e[0], 52) + '</span>' +
+            '<span class="e-lb">' + e[1] + '</span></div>';
+        }).join('');
+        return '<div class="emo-grp g-' + grp.k + '">' +
+          '<span class="emo-grp-t">' + grp.t + '</span>' +
+          '<div class="emo-grp-cells" style="--cols:' + Math.min(4, grp.items.length) + '">' + cells + '</div>' +
+          '</div>';
       }).join('');
+      /* 18 档一格放不下：网格内部滚动，浓度滑块和按钮仍然留在原位 */
+      var total = 0;
+      pool.forEach(function (grp) { total += grp.items.length; });
+      if (total > 12) {
+        g.classList.add('emo-many');
+        var sheet = g.closest('.sheet');
+        if (sheet) sheet.style.height = '90%';
+      }
     });
 
     /* 底栏 */
@@ -999,6 +1028,8 @@
     if (window.ZG_FEATURES) window.ZG_FEATURES.apply(el, id);
     /* 陪伴层：极速记录 / 情绪颗粒度 / 棱的回应 / 可关闭建议 / 年度格子 / 场景入口 */
     if (window.ZG_COMPANION) window.ZG_COMPANION.apply(el, id);
+    /* 桌面层：首页第二页「这周」与左右翻页手势（必须在陪伴层注入之后） */
+    if (window.ZG_DESK) window.ZG_DESK.apply(el, id);
     /* 本地真实音频：柔软空间与呼吸页共用一套播放器 */
     if (window.ZG_AUDIO) {
       window.ZG_AUDIO.apply(el, id);
